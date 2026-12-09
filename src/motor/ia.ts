@@ -78,13 +78,15 @@ const NOMBRE_REC: Record<Recurso, string> = { madera: 'madera', cristales: 'cris
 /** Por qué ese recurso es el que más falta. */
 function motivoRecurso(e: Estado, j: number, k: Recurso): string {
   const r = e.jugadores[j].recursos
+  const cuantos = (n: number, uno: string, varios: string) => (n === 0 ? `no te queda ${uno}` : n === 1 ? `solo tienes 1 ${uno}` : `solo tienes ${n} ${varios}`)
+  const frase = (t: string) => t[0].toUpperCase() + t.slice(1)
   if (k === 'alimentos') {
     const mant = Math.ceil(activasDesplegadas(e, j) / 2)
-    return `Tus unidades comerán ${mant} de alimentos en el mantenimiento y tienes ${r.alimentos}: sin comida se congelan.`
+    return `Tus unidades comerán ${mant} ${mant === 1 ? 'alimento' : 'alimentos'} en el mantenimiento y ${cuantos(r.alimentos, 'alimento', 'alimentos')}: las que no coman se congelan.`
   }
-  if (k === 'madera') return `Solo tienes ${r.madera} de madera, y la necesitas para expandirte, construir y reclutar.`
-  if (k === 'monedas') return `Tienes ${r.monedas} monedas: hacen falta para reclutar y para muchos contratos.`
-  return `Te faltan cristales (tienes ${r.cristales}) para edificios y contratos.`
+  if (k === 'madera') return `${frase(cuantos(r.madera, 'madera', 'maderas'))}, y la necesitas para expandirte, construir y reclutar.`
+  if (k === 'monedas') return `${frase(cuantos(r.monedas, 'moneda', 'monedas'))}, y hacen falta para reclutar y para muchos contratos.`
+  return `${frase(cuantos(r.cristales, 'cristal', 'cristales'))}, y hacen falta para edificios y contratos.`
 }
 
 export function decidir(e: Estado, j: number): Intencion | null {
@@ -185,7 +187,7 @@ function comerciar(e: Estado, j: number): Consejo | null {
   if (!recibe) return null
   return {
     intencion: { tipo: 'comerciar_banco', da, recibe },
-    motivo: `Te sobra ${NOMBRE_REC[da]} (${r[da]}) y ${NOMBRE_REC[recibe]} es lo que más te falta. ${motivoRecurso(e, j, recibe)}`,
+    motivo: `Tienes ${NOMBRE_REC[da]} de sobra (${r[da]}) y ${NOMBRE_REC[recibe]} es lo que más te falta. ${motivoRecurso(e, j, recibe)}`,
   }
 }
 

@@ -365,7 +365,7 @@ function Introduccion() {
         ))}
       </ol>
       <p className="mt-4 rounded-lg bg-oro/15 p-2 text-sm">
-        En cada momento, el recuadro <b className="text-oro">¿Qué hago ahora?</b> te explica la fase y te sugiere una jugada. Pasa el ratón por las acciones y los territorios para ver qué cuestan y qué te darán.
+        En cada momento, el recuadro <b className="text-oro">¿Qué hago ahora?</b> te explica la fase y te sugiere una jugada (pulsa «Pedir consejo»). Pasa el ratón, o toca en el móvil, las acciones y los territorios para ver qué cuestan y qué te darán.
       </p>
       <div className="mt-4 flex justify-end">
         <button

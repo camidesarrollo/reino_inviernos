@@ -17,9 +17,11 @@ import {
   total,
   validar,
   type ContratoActivo,
+  type ContratoId,
   type Estado,
 } from '../motor'
 import { COLOR_CSS, img } from './arte'
+import { brillo, clavesConsejo, useBrilla, useConsejo } from './resaltado'
 import { HUMANO, useTienda } from './tienda'
 
 const USOS: Record<string, string> = {
@@ -123,6 +125,7 @@ function ContratoEnCurso({ c, j }: { c: ContratoActivo; j: number }) {
   const def = CONTRATOS[c.id]
   const miTurno = j === HUMANO && e.turno?.jugador === HUMANO
   const falta = def.tipo === 'entrega' ? faltaEntregar(c.id, c.entregado) : null
+  const brillaEntregar = useBrilla(`entregar:${c.id}`)
   return (
     <div className="flex gap-2 rounded-md bg-pizarra-950/60 p-1.5">
       <button type="button" onClick={() => abrir({ tipo: 'carta', src: img.contrato(c.id), titulo: def.nombre })} className="shrink-0">
@@ -141,7 +144,7 @@ function ContratoEnCurso({ c, j }: { c: ContratoActivo; j: number }) {
         {miTurno && (
           <div className="mt-1 flex gap-1">
             {def.tipo === 'entrega' && (
-              <button type="button" className="boton px-2 py-0.5 text-xs" onClick={() => abrir({ tipo: 'entregar', contrato: c.id })}>
+              <button type="button" className={`boton px-2 py-0.5 text-xs ${brillo(brillaEntregar)}`} onClick={() => abrir({ tipo: 'entregar', contrato: c.id })}>
                 Entregar
               </button>
             )}
@@ -164,6 +167,8 @@ function ContratoEnCurso({ c, j }: { c: ContratoActivo; j: number }) {
 export function MercadoContratos() {
   const { estado, enviar, abrir } = useTienda()
   const e = estado!
+  const consejo = useConsejo()
+  const brilla = (c: ContratoId) => consejo !== null && clavesConsejo(consejo).includes(`aceptar:${c}`)
   return (
     <section className="panel p-3" aria-label="Mercado de contratos">
       <div className="titulo-panel mb-2 flex justify-between text-xs">
@@ -182,7 +187,7 @@ export function MercadoContratos() {
                 {CONTRATOS[c].requisito} <b className="text-oro">+{CONTRATOS[c].prestigio}</b>
               </span>
               {e.turno?.jugador === HUMANO && (
-                <button type="button" className="boton mt-auto w-full px-1 py-0.5 text-[11px]" disabled={!v.ok} title={v.ok ? 'Gratis, 1 por turno' : v.motivo} onClick={() => enviar({ tipo: 'aceptar_contrato', contrato: c })}>
+                <button type="button" className={`boton mt-auto w-full px-1 py-0.5 text-[11px] ${brillo(brilla(c))}`} disabled={!v.ok} title={v.ok ? 'Gratis, 1 por turno' : v.motivo} onClick={() => enviar({ tipo: 'aceptar_contrato', contrato: c })}>
                   Aceptar
                 </button>
               )}

@@ -848,6 +848,8 @@ export function validar(e: Estado, j: number, i: Intencion): Resultado {
 export function aplicar(estado: Estado, j: number, i: Intencion): Estado {
   const e = structuredClone(estado)
   const jug = e.jugadores[j]
+  const desdeEntrada = e.registro.length
+  const territoriosAntes = e.territorios.length
   const usarAccion = () => e.turno!.accionesUsadas++
 
   switch (i.tipo) {
@@ -1052,7 +1054,43 @@ export function aplicar(estado: Estado, j: number, i: Intencion): Estado {
       terminarTurno(e)
       break
   }
+  etiquetar(e, j, i, desdeEntrada, territoriosAntes)
   return avanzar(e)
+}
+
+/** Territorios que toca una intención (para resaltarlos en el mapa). */
+function territoriosDeIntencion(e: Estado, i: Intencion, territoriosAntes: number): string[] {
+  switch (i.tipo) {
+    case 'expandir':
+    case 'mover':
+      return [i.desde, i.hacia]
+    case 'atacar':
+      return [i.objetivo, ...i.origenes.filter((o) => o.unidades > 0).map((o) => o.territorio)]
+    case 'saquear':
+      return [i.objetivo, i.desde]
+    case 'reclutar':
+    case 'construir':
+    case 'abandonar':
+    case 'deshelar':
+    case 'mover_ventisca':
+    case 'fuego_hogar':
+      return [i.territorio]
+    case 'explorar':
+      return e.territorios.slice(territoriosAntes).map((t) => t.id)
+    default:
+      return []
+  }
+}
+
+/** Marca las entradas que acaba de escribir el jugador con la acción y los territorios afectados. */
+function etiquetar(e: Estado, j: number, i: Intencion, desde: number, territoriosAntes: number) {
+  const territorios = territoriosDeIntencion(e, i, territoriosAntes)
+  for (const entrada of e.registro.slice(desde)) {
+    if (entrada.jugador !== j) continue
+    entrada.accion = i.tipo
+    entrada.grupo = desde
+    if (territorios.length) entrada.territorios = territorios
+  }
 }
 
 /**

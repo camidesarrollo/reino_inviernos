@@ -17,7 +17,9 @@ import {
 } from '../motor'
 import { img } from './arte'
 import { calcularObjetivos, origenExpansion, origenSaqueo } from './objetivos'
+import { useEsMovil } from './movil'
 import { useBrilla, useConsejo } from './resaltado'
+import { AnilloRival } from './rival'
 import { HUMANO, useTienda } from './tienda'
 
 // Geometría medida sobre las losetas (lienzo de 512): silueta de 420×408, centro en (256, 265).
@@ -55,7 +57,22 @@ export function Mapa() {
   const maxX = Math.max(...xs) + S / 2
   const minY = Math.min(...ys) - S * CENTRO_Y
   const maxY = Math.max(...ys) + S * (1 - CENTRO_Y)
-  const escala = Math.min(tam.w / (maxX - minX), tam.h / (maxY - minY), 1.25)
+  const ancho = maxX - minX
+  const alto = maxY - minY
+  const ajuste = Math.min(tam.w / ancho, tam.h / alto)
+  // En el móvil (vertical) el mapa entero quedaría diminuto: se amplía hasta llenar el alto y se arrastra con el dedo.
+  const movil = useEsMovil()
+  const escala = movil ? Math.max(ajuste, Math.min(tam.h / alto, ajuste * 1.7, 1.1)) : Math.min(ajuste, 1.25)
+  const lienzo = { w: Math.max(tam.w, ancho * escala), h: Math.max(tam.h, alto * escala) }
+
+  // Al cambiar el tamaño, el mapa empieza centrado.
+  const desplazable = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = desplazable.current
+    if (!el) return
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+    el.scrollTop = (el.scrollHeight - el.clientHeight) / 2
+  }, [escala])
 
   const [encima, setEncima] = useState<string | null>(null)
   const ordenados = [...estado.territorios].sort((a, b) => a.hex.r - b.hex.r || a.hex.q - b.hex.q)
@@ -64,29 +81,43 @@ export function Mapa() {
   return (
     <div ref={caja} className="relative h-full w-full overflow-hidden">
       <div
-        className="absolute top-1/2 left-1/2"
-        style={{
-          width: maxX - minX,
-          height: maxY - minY,
-          transform: `translate(-50%, -50%) scale(${escala})`,
-        }}
+        ref={desplazable}
+        className="absolute inset-0 overflow-auto [scrollbar-width:none]"
+        onClick={(ev) => !(ev.target as HTMLElement).closest('button') && setEncima(null)}
       >
-        {ordenados.map((t) => (
-          <Loseta
-            key={t.id}
-            t={t}
-            x={posicion(t.hex).x - minX}
-            y={posicion(t.hex).y - minY}
-            objetivo={objetivos.territorios.has(t.id)}
-            atenuada={hayModo && !objetivos.territorios.has(t.id)}
-            seleccionada={origen === t.id}
-            onEncima={setEncima}
-          />
-        ))}
-        {objetivos.huecos.map((h) => (
-          <Hueco key={claveHex(h)} h={h} x={posicion(h).x - minX} y={posicion(h).y - minY} />
-        ))}
-        {huecoConsejo && <Hueco h={huecoConsejo} x={posicion(huecoConsejo).x - minX} y={posicion(huecoConsejo).y - minY} />}
+        <div className="relative" style={{ width: lienzo.w, height: lienzo.h }}>
+          <div
+            className="absolute origin-top-left"
+            style={{
+              left: (lienzo.w - ancho * escala) / 2,
+              top: (lienzo.h - alto * escala) / 2,
+              width: ancho,
+              height: alto,
+              transform: `scale(${escala})`,
+            }}
+          >
+            {ordenados.map((t) => (
+              <Loseta
+                key={t.id}
+                t={t}
+                x={posicion(t.hex).x - minX}
+                y={posicion(t.hex).y - minY}
+                objetivo={objetivos.territorios.has(t.id)}
+                atenuada={hayModo && !objetivos.territorios.has(t.id)}
+                seleccionada={origen === t.id}
+                onEncima={setEncima}
+              />
+            ))}
+            {objetivos.huecos.map((h) => (
+              <Hueco key={claveHex(h)} h={h} x={posicion(h).x - minX} y={posicion(h).y - minY} />
+            ))}
+            {huecoConsejo && <Hueco h={huecoConsejo} x={posicion(huecoConsejo).x - minX} y={posicion(huecoConsejo).y - minY} />}
+            {/* Capa por encima de todas las losetas: lo que está haciendo el rival. */}
+            {ordenados.map((t) => (
+              <AnilloRival key={`r${t.id}`} id={t.id} left={posicion(t.hex).x - minX - S / 2} top={posicion(t.hex).y - minY - S * CENTRO_Y} ancho={S} />
+            ))}
+          </div>
+        </div>
       </div>
       {encima && <FichaTerritorio id={encima} />}
     </div>
@@ -112,7 +143,7 @@ function FichaTerritorio({ id }: { id: string }) {
   const p = jug ? proteccion(e, t) : null
   const b = bloqueo(e, t)
   return (
-    <div className="panel pointer-events-none absolute bottom-2 left-2 z-10 w-72 p-3 text-sm">
+    <div className="panel pointer-events-none absolute bottom-2 left-2 z-10 w-72 max-w-[calc(100%-1rem)] p-3 text-sm max-lg:p-2 max-lg:text-xs">
       <div className="titulo-panel text-sm text-oro">
         {TERRENOS[t.terreno].nombre} · {t.numero}
       </div>
@@ -298,11 +329,11 @@ function Loseta(props: { t: Territorio; x: number; y: number; objetivo: boolean;
 
       <button
         type="button"
-        aria-label={descripcion}
-        onMouseEnter={() => onEncima(t.id)}
-        onMouseLeave={() => onEncima(null)}
-        aria-disabled={!objetivo}
-        onClick={() => objetivo && clic(t)}
+        aria-label={objetivo ? `${descripcion} · se puede elegir` : descripcion}
+        onPointerEnter={(ev) => ev.pointerType === 'mouse' && onEncima(t.id)}
+        onPointerLeave={(ev) => ev.pointerType === 'mouse' && onEncima(null)}
+        // Tocar una loseta que no es objetivo muestra su ficha (en el móvil no hay «pasar el ratón»).
+        onClick={() => (objetivo ? clic(t) : onEncima(t.id))}
         className={`absolute inset-0 ${objetivo ? 'cursor-pointer' : 'cursor-help'}`}
         style={{ clipPath: HEX_CLIP }}
       />

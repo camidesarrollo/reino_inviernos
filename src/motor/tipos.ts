@@ -177,6 +177,11 @@ export interface Entrada {
   texto: string
   /** Momentos destacados que la interfaz anuncia aparte. */
   destacado?: 'hallazgo' | 'ventisca' | 'invierno' | 'combate'
+  /** Intención que la produjo y territorios afectados, para mostrar en el mapa qué hizo cada jugador. */
+  accion?: Intencion['tipo']
+  territorios?: string[]
+  /** Las entradas de una misma acción comparten grupo (índice de la primera). */
+  grupo?: number
 }
 
 export interface Estado {

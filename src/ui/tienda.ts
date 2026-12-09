@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { aplicar, crearPartida, decidir, PARAMETROS, validar, type ContratoId, type Estado, type Intencion } from '../motor'
 
 export const HUMANO = 0
-const PAUSA_IA = 900 // ms entre acciones del rival en su turno, para poder seguirlas
+const PAUSA_IA = 1600 // ms entre acciones del rival en su turno, para poder seguirlas en el mapa
 const PAUSA_COMBATE = 3200 // ms tras un ataque o saqueo del rival (dura la animación de los dados)
 
 export type Modo =
